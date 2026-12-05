@@ -26,7 +26,7 @@ export async function generateMetadata() {
 
 const BlogPreview = async ({ params }: Params) => {
 	const { lang, slug } = await params;
-	const post = await getPost(slug, lang);
+	const post = await getPost(slug, lang, { fresh: true });
 	if (!post) notFound();
 
 	const dict = await getDictionary(lang);
