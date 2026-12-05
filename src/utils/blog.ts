@@ -17,14 +17,13 @@ export type BlogPostWithContent = BlogPost & {
 const BLOG_API_URL = process.env.PORTAL_API_URL;
 const BLOG_API_KEY = process.env.PORTAL_API_TOKEN;
 
-async function apiFetch<T>(path: string, fresh = false): Promise<T> {
+async function apiFetch<T>(path: string): Promise<T> {
 	if (!BLOG_API_URL || !BLOG_API_KEY) {
 		throw new Error("PORTAL_API_URL and PORTAL_API_TOKEN must be set");
 	}
 	const res = await fetch(`${BLOG_API_URL}${path}`, {
 		headers: { Authorization: `Bearer ${BLOG_API_KEY}` },
-		// Preview pages must show the latest vault content, so they skip the data cache.
-		...(fresh ? { cache: "no-store" as const } : { next: { revalidate: 300 } }),
+		next: { revalidate: 300 },
 	});
 	if (!res.ok) throw new Error(`Blog API ${res.status}: ${path}`);
 	return res.json() as Promise<T>;
@@ -63,7 +62,6 @@ export async function getAllPostsIncludingDrafts(
 	try {
 		const posts = await apiFetch<Record<string, unknown>[]>(
 			`/api/blog?lang=${lang}&include_drafts=true`,
-			true,
 		);
 		return posts.map((raw) => ({
 			slug: String(raw.slug ?? ""),
@@ -83,12 +81,10 @@ export async function getAllPostsIncludingDrafts(
 export async function getPost(
 	slug: string,
 	lang: string,
-	options: { fresh?: boolean } = {},
 ): Promise<BlogPostWithContent | null> {
 	try {
 		const raw = await apiFetch<Record<string, unknown>>(
 			`/api/blog/${slug}?lang=${lang}`,
-			options.fresh,
 		);
 		return {
 			slug: String(raw.slug ?? slug),
